@@ -1,0 +1,136 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.wrap{padding:1.25rem 0.25rem;font-family:var(--font-sans);}
+.search-bar{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;}
+.search-bar input{flex:1;font-size:13px;padding:8px 12px;border:0.5px solid var(--color-border-tertiary);border-radius:8px;background:var(--color-background-secondary);color:var(--color-text-primary);outline:none;}
+.search-bar input:focus{border-color:var(--color-border-secondary);}
+.filter-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.25rem;}
+.filter-btn{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;}
+.filter-btn.active{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary);}
+.count{font-size:11px;color:var(--color-text-secondary);margin-bottom:1rem;}
+.term-list{display:flex;flex-direction:column;gap:8px;}
+.term-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:10px;padding:0.85rem 1rem;}
+.term-top{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;flex-wrap:wrap;}
+.term-name{font-size:14px;font-weight:500;color:var(--color-text-primary);}
+.term-en{font-size:11px;color:var(--color-text-secondary);}
+.term-cat{font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.cat-design{background:#EEEDFE;color:#3C3489;}
+.cat-dev{background:#E1F5EE;color:#085041;}
+.cat-marketing{background:#FAEEDA;color:#633806;}
+.cat-business{background:#F1EFE8;color:#444441;}
+.cat-ux{background:#FBEAF0;color:#72243E;}
+.term-desc{font-size:13px;color:var(--color-text-secondary);line-height:1.7;}
+.empty{font-size:13px;color:var(--color-text-secondary);padding:2rem;text-align:center;}
+</style>
+
+<div class="wrap">
+  <div class="search-bar">
+    <input type="text" id="search" placeholder="単語を検索...">
+  </div>
+  <div class="filter-row" id="filters">
+    <button class="filter-btn active" data-cat="all">すべて</button>
+    <button class="filter-btn" data-cat="design">デザイン</button>
+    <button class="filter-btn" data-cat="dev">開発・技術</button>
+    <button class="filter-btn" data-cat="ux">UX・設計</button>
+    <button class="filter-btn" data-cat="marketing">マーケ・SEO</button>
+    <button class="filter-btn" data-cat="business">ビジネス・進行</button>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="term-list" id="list"></div>
+</div>
+
+<script>
+const terms = [
+  {name:"ファーストビュー",en:"First View / Above the fold",cat:"design",desc:"ページを開いたとき、スクロールせずに見える最初の画面エリア。ここのデザインがCV率に直結するため特に重要視される。"},
+  {name:"CTA",en:"Call To Action",cat:"marketing",desc:"「お問い合わせはこちら」「無料で試す」など、ユーザーに行動を促すボタンやリンクのこと。LPでは配置場所と文言が成果を左右する。"},
+  {name:"レスポンシブデザイン",en:"Responsive Design",cat:"dev",desc:"スマホ・タブレット・PCなど画面サイズに応じてレイアウトが自動調整されるWebサイトの設計。現在は標準仕様。"},
+  {name:"ワイヤーフレーム",en:"Wireframe",cat:"ux",desc:"デザイン前に作るページの骨格図。どこに何を配置するかを白黒の図で整理したもの。デザイン修正のコストを減らすために先に確認する。"},
+  {name:"モックアップ",en:"Mockup",cat:"design",desc:"実際に近い見た目で作ったデザインの見本。ワイヤーフレームより具体的で、コーディング前にクライアントに確認してもらうために使う。"},
+  {name:"カンプ",en:"Comp / Design Comp",cat:"design",desc:"デザインカンプの略。Photoshopなどで作った完成イメージのデザインファイルのこと。これをもとにコーダーが実装する。"},
+  {name:"コーディング",en:"Coding",cat:"dev",desc:"HTML・CSS・JavaScriptなどを使ってデザインをブラウザで表示できる形に実装する作業のこと。"},
+  {name:"WordPress",en:"WordPress",cat:"dev",desc:"世界シェアNo.1のCMS（コンテンツ管理システム）。ブログ・コーポレートサイトなど幅広く使われ、管理画面からテキストや画像を更新できる。"},
+  {name:"CMS",en:"Content Management System",cat:"dev",desc:"Webサイトのコンテンツを管理するシステムの総称。WordPressが代表例。専門知識なしにページ更新ができるのが特徴。"},
+  {name:"SEO",en:"Search Engine Optimization",cat:"marketing",desc:"Googleなどの検索エンジンで上位表示されるための対策。キーワード設計・ページ構造・コンテンツ品質などが評価される。"},
+  {name:"OGP",en:"Open Graph Protocol",cat:"marketing",desc:"SNSでURLをシェアしたときに表示されるタイトル・画像・説明文の設定。設定していないと味気ない見た目になる。"},
+  {name:"LP",en:"Landing Page",cat:"marketing",desc:"特定の商品・サービスに特化した1ページ型のWebサイト。広告や検索からの流入を受けてCV（問い合わせ・購入）につなげることが目的。"},
+  {name:"CV・CVR",en:"Conversion / Conversion Rate",cat:"marketing",desc:"CVはサイト上での目標達成（問い合わせ・購入など）のこと。CVRはその達成率。「CVRを上げる施策」といった使い方をする。"},
+  {name:"KV",en:"Key Visual",cat:"design",desc:"サイトやページのメインビジュアル。ファーストビューの一番目立つ画像や動画エリアのことを指すことが多い。"},
+  {name:"ヒアリング",en:"Hearing",cat:"business",desc:"制作前にクライアントから要件・目的・ターゲットなどを聞き取る作業。ここをしっかりやるかどうかが制作品質を左右する。"},
+  {name:"ディレクション",en:"Direction",cat:"business",desc:"制作プロジェクト全体の進行管理・調整・品質管理をする役割。クライアントとデザイナー・コーダーの間を取り持つ。"},
+  {name:"納品",en:"Delivery",cat:"business",desc:"制作物をクライアントに渡すこと。ファイル一式の受け渡しや、サーバーへのアップロード・公開作業を含む場合も多い。"},
+  {name:"修正対応",en:"Revision",cat:"business",desc:"デザインや実装に対するクライアントからの修正依頼に対応すること。何回まで無料で対応するかを事前に決めておくのが一般的。"},
+  {name:"カーニング",en:"Kerning",cat:"design",desc:"文字と文字の間隔を細かく調整すること。特にロゴや見出しで整ったタイポグラフィを作るために使う。"},
+  {name:"トンマナ",en:"Tone & Manner",cat:"design",desc:"デザインや文章全体の雰囲気・統一感のこと。「高級感のあるトンマナで」「柔らかいトンマナで」といった使い方をする。"},
+  {name:"UI",en:"User Interface",cat:"ux",desc:"ユーザーが実際に触れる画面・ボタン・フォームなどの見た目や操作部分のこと。"},
+  {name:"UX",en:"User Experience",cat:"ux",desc:"ユーザーがサービスや製品を通じて得る体験全体のこと。UIより広い概念で「使いやすさ」「気持ちよさ」なども含む。"},
+  {name:"フォント",en:"Font",cat:"design",desc:"文字のデザインの種類。明朝体・ゴシック体・サンセリフなど。Webフォントを使うことでどの端末でも同じ文字が表示される。"},
+  {name:"余白（ホワイトスペース）",en:"White Space",cat:"design",desc:"要素と要素の間の空きスペース。余白が少ないと詰まって見え、適切に取るとスッキリとした高品質な印象になる。"},
+  {name:"グリッド",en:"Grid",cat:"design",desc:"ページのレイアウトを整えるための縦横の基準線。グリッドに沿って配置することで整然としたデザインになる。"},
+  {name:"サーバー",en:"Server",cat:"dev",desc:"WebサイトのデータをインターネットにPublicに公開するためのコンピューター。レンタルサーバーを契約して使うのが一般的。"},
+  {name:"ドメイン",en:"Domain",cat:"dev",desc:"WebサイトのURL（goodsun.siteなど）のこと。毎年更新費用がかかる。サーバーとセットで管理する。"},
+  {name:"SSL",en:"Secure Sockets Layer",cat:"dev",desc:"通信を暗号化してセキュリティを高める仕組み。URLが「https://」になっている状態。設定していないとブラウザに「安全でない」と表示される。"},
+  {name:"アクセス解析",en:"Access Analytics",cat:"marketing",desc:"Googleアナリティクスなどを使ってサイトへの訪問数・滞在時間・離脱率などを分析すること。改善施策の根拠になる。"},
+  {name:"サーチコンソール",en:"Google Search Console",cat:"marketing",desc:"Googleが提供する無料ツール。検索キーワード・表示回数・クリック率などを確認でき、SEO改善に使う。"},
+  {name:"ペルソナ",en:"Persona",cat:"ux",desc:"ターゲットユーザーの具体的な人物像のこと。年齢・職業・悩みなどを設定することでデザインやコピーの方向性が定まる。"},
+  {name:"フロー",en:"Flow",cat:"ux",desc:"ユーザーがサイト内をどう動くかの流れ。「TOPページ→サービスページ→お問い合わせ」のような導線設計のこと。"},
+  {name:"ABテスト",en:"A/B Test",cat:"marketing",desc:"2パターンのデザインやコピーを用意して、どちらのCVRが高いかを比較する施策。LP改善によく使われる。"},
+  {name:"納期",en:"Deadline",cat:"business",desc:"制作物を納品する期日のこと。スケジュール調整の基点になる。クライアントの公開希望日から逆算して設定する。"},
+  {name:"要件定義",en:"Requirements Definition",cat:"business",desc:"制作前にサイトの目的・機能・ページ構成・ターゲットなどを整理・合意する工程。後の手戻りを防ぐために重要。"},
+  {name:"外注・業務委託",en:"Outsourcing",cat:"business",desc:"制作の一部または全部を社外のパートナーに依頼すること。コスト削減・スピードアップ・専門性確保などが目的。"},
+  {name:"リソース",en:"Resource",cat:"business",desc:"人手・時間・予算などの制作に必要な資源のこと。「リソースが足りない」＝人手や時間が不足している状態。"},
+  {name:"SWELL",en:"SWELL",cat:"dev",desc:"日本製の高機能WordPressテーマ。使いやすい管理画面と高速表示が特徴で、制作会社にも広く使われている。"},
+  {name:"プラグイン",en:"Plugin",cat:"dev",desc:"WordPressに機能を追加するための拡張ツール。お問い合わせフォーム・SEO対策・セキュリティなど用途に応じて導入する。"},
+];
+
+let currentCat = 'all';
+let currentSearch = '';
+
+function catClass(cat){
+  return {design:'cat-design',dev:'cat-dev',marketing:'cat-marketing',business:'cat-business',ux:'cat-ux'}[cat]||'cat-business';
+}
+function catLabel(cat){
+  return {design:'デザイン',dev:'開発・技術',marketing:'マーケ・SEO',business:'ビジネス・進行',ux:'UX・設計'}[cat]||cat;
+}
+
+function render(){
+  const q = currentSearch.toLowerCase();
+  const filtered = terms.filter(t=>{
+    const matchCat = currentCat==='all' || t.cat===currentCat;
+    const matchQ = !q || t.name.toLowerCase().includes(q) || (t.en&&t.en.toLowerCase().includes(q)) || t.desc.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  document.getElementById('count').textContent = filtered.length + '件';
+  const list = document.getElementById('list');
+  if(filtered.length===0){
+    list.innerHTML='<div class="empty">該当する単語が見つかりませんでした</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(t=>`
+    <div class="term-card">
+      <div class="term-top">
+        <span class="term-name">${t.name}</span>
+        <span class="term-en">${t.en}</span>
+        <span class="term-cat ${catClass(t.cat)}">${catLabel(t.cat)}</span>
+      </div>
+      <div class="term-desc">${t.desc}</div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('search').addEventListener('input',function(){
+  currentSearch=this.value;
+  render();
+});
+
+document.getElementById('filters').addEventListener('click',function(e){
+  const btn=e.target.closest('.filter-btn');
+  if(!btn)return;
+  currentCat=btn.dataset.cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+render();
+</script>
